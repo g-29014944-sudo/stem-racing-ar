@@ -46,12 +46,20 @@ renderer.setAnimationLoop((time,frame)=>{
   renderer.render(scene,camera);
 });update();
 function toast(text){const t=$('toast');t.textContent=text;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3600)}
+let arStarted=false,targetUrl;
+const closeAR=()=>{ $('arViewport').classList.remove('active'); const sceneEl=$('mindarMount').querySelector('a-scene'); if(sceneEl&&sceneEl.systems['mindar-image-system'])sceneEl.systems['mindar-image-system'].stop(); };
+$('closeAR').addEventListener('click',closeAR);
 $('arButton').addEventListener('click',async()=>{
-  if(!navigator.xr){toast('AR penuh memerlukan Chrome Android yang menyokong WebXR. Model masih boleh diterokai di sini.');return}
+  $('arViewport').classList.add('active');const status=$('arStatus');
   try{
-    const source=await fetch('./assets/marker.jpg'),marker=await createImageBitmap(await source.blob());
-    const session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local'],optionalFeatures:['image-tracking','hit-test','dom-overlay'],trackedImages:[{image:marker,widthInMeters:.30}],domOverlay:{root:document.body}});
-    spin=false;car.visible=false;renderer.xr.enabled=true;await renderer.xr.setSession(session);$('arNote').textContent='AR aktif - halakan kamera kepada kad KVTP.';
-    session.addEventListener('end',()=>{spin=true;car.visible=true;car.position.set(0,0,0);car.rotation.set(0,0,0);car.scale.set(1,1,1);renderer.xr.enabled=false;$('arNote').textContent='Imbas kad penanda KVTP untuk melihat model 3D pada bahan cetak.'});
-  }catch(error){toast('Kebenaran kamera atau mod AR belum tersedia pada peranti ini.');}
+    if(!targetUrl){
+      status.textContent='Menganalisis kad KVTP...';const image=new Image();image.src='./assets/marker.jpg';await image.decode();
+      if(!window.MINDAR||!window.MINDAR.Compiler)throw new Error('MindAR tidak dimuatkan');
+      const compiler=new window.MINDAR.Compiler();await compiler.compileImageTargets([image],progress=>status.textContent=`Menyediakan penanda AR... ${Math.round(progress*100)}%`);targetUrl=URL.createObjectURL(new Blob([await compiler.exportData()]));
+    }
+    if(!arStarted){
+      status.textContent='Membuka kamera...';$('mindarMount').innerHTML=`<a-scene mindar-image="imageTargetSrc: ${targetUrl}; autoStart: true; uiLoading: no; uiScanning: no; maxTrack: 1" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"><a-assets><img id="kvtpCard" src="./assets/marker.jpg"><a-asset-item id="racingCar" src="./assets/car.glb"></a-asset-item></a-assets><a-camera position="0 0 0" look-controls="enabled: false"></a-camera><a-entity mindar-image-target="targetIndex: 0"><a-plane src="#kvtpCard" position="0 0 0" height="0.563" width="1" material="opacity: .16; transparent: true"></a-plane><a-gltf-model src="#racingCar" position="0 .13 .13" rotation="0 180 0" scale=".004 .004 .004"></a-gltf-model></a-entity></a-scene>`;
+      const sceneEl=$('mindarMount').querySelector('a-scene');sceneEl.addEventListener('arReady',()=>status.textContent='Halakan kamera kepada kad KVTP.');sceneEl.addEventListener('arError',()=>status.textContent='Kamera gagal dibuka. Benarkan akses kamera dalam Chrome.');arStarted=true;
+    }else{const sceneEl=$('mindarMount').querySelector('a-scene');await sceneEl.systems['mindar-image-system'].start();status.textContent='Halakan kamera kepada kad KVTP.';}
+  }catch(error){status.textContent='Tidak dapat memulakan AR. Sila semak internet dan izin kamera.';}
 });

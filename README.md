@@ -9,7 +9,7 @@ Hoskan folder ini melalui HTTPS (contohnya GitHub Pages, Netlify atau Vercel), k
 ## Kandungan MVP
 
 - Model kereta lumba 3D `car.glb` yang dibekalkan oleh pengguna.
-- Kad penanda KVTP `marker.jpg` dimasukkan sebagai imej penjejakan WebXR pada peranti yang menyokong `image-tracking`.
+- Kad penanda KVTP `marker.jpg` dianalisis terus sebagai sasaran MindAR apabila mod AR dibuka, supaya kamera Chrome boleh mengesannya tanpa WebXR native.
 - Tetapan sudut sayap belakang, nisbah gear akhir dan jisim.
 - Pengiraan ringkas downforce, C_d, kelajuan maksimum, 0–100 km/j dan masa pusingan.
 - Mod AR apabila peranti menyokong WebXR.
